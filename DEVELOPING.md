@@ -29,7 +29,7 @@ Then, in each terminal you run the checks from:
 tests/run-all.sh --no-skip
 ```
 
-`--no-skip` makes a check that can't run a failure, so the run says what's missing. The venv has to be active, not just on hand: the bindep check imports bindep with whatever `python3` is first on `PATH`.
+`--no-skip` makes a check that can't run a failure, so the run says what's missing. The venv has to be active, not just on hand: the bindep check imports bindep, and Ansible for the lookup plugin it checks, with whatever `python3` is first on `PATH`, and skips, saying which it lacks, where either is missing.
 
 Why each tool comes from where it does:
 

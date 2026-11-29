@@ -16,7 +16,8 @@ if [ -z "${BASH_VERSION:-}" ]; then exec bash "$0" "$@"; fi
 # The checks, and what each needs:
 #   secrets     tests/check-secrets.py: python3 and git
 #   bindep      tests/unit/test_bindep.py: bindep importable by python3, or a
-#               folder holding it named by TI_TEST_BINDEP
+#               folder holding it named by TI_TEST_BINDEP, and ansible-core
+#               importable by the same python3
 #   pins        tests/unit/test_update_pins.py: python3 and PyYAML
 #   skips       tests/unit/test_check_skips.py: python3
 #   retry       tests/unit/test_retryable.py: python3
@@ -115,6 +116,11 @@ if ! have python3; then
     skip bindep "no python3"
 elif ! PYTHONPATH=$bindep_path python3 -c 'import bindep.depends' >/dev/null 2>&1; then
     skip bindep "python3 can't import bindep; pip install bindep, or name a folder holding it in TI_TEST_BINDEP"
+elif ! PYTHONPATH=$bindep_path python3 -c 'import ansible.plugins.lookup' >/dev/null 2>&1; then
+    # The check loads the collection's lookup plugin, which is Ansible's
+    # code: a python3 with bindep and no Ansible, as where ansible-lint
+    # was installed as a tool of its own, can't run it.
+    skip bindep "python3 can import bindep but not Ansible, which the lookup plugin needs; run with a python3 that has both, such as DEVELOPING.md's venv"
 else
     run bindep env PYTHONPATH="$bindep_path" python3 "$here/tests/unit/test_bindep.py"
 fi
