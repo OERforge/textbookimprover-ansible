@@ -172,7 +172,7 @@ A pin is never replaced: for a version already pinned, `add` and `verify` check 
 
 ## Testing
 
-`tests/run-all.sh` runs every check whose needs are met and says which it skipped and why; `--help` lists its options. `DEVELOPING.md` says how to install what the checks need.
+`tests/run-all.sh` runs every check whose needs are met and says which it skipped and why; `--help` lists its options. It ends with a summary: each check with how it ended (and how many checks it made, where it counts them), what was skipped, and for each check that failed the lines that say why: its FAIL and ERROR lines, and from the scenarios a play's `fatal:` lines and the FAIL and ERROR lines of TextbookImprover's suites, or the end of its output where it printed none of those. `tests/run-scenarios.sh` ends with which images passed and which failed when it's given more than one. `DEVELOPING.md` says how to install what the checks need.
 
 ```bash
 tests/run-all.sh                 # the quick checks

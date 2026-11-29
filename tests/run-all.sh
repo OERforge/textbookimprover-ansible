@@ -2,6 +2,8 @@
 # Started as "sh script", which may not be bash: start again with bash.
 if [ -z "${BASH_VERSION:-}" ]; then exec bash "$0" "$@"; fi
 # Run every check whose needs are met, and say which were skipped and why.
+# A summary at the end names each check with how it ended, the lines that
+# say why a failed one failed, and what was skipped.
 #
 #   tests/run-all.sh                  the quick checks
 #   tests/run-all.sh --containers     and the playbook in a fresh container of
@@ -45,6 +47,10 @@ done
 passed=()
 failed=()
 skipped=()
+logs=$(mktemp -d) || exit 1
+trap 'rm -rf "$logs"' EXIT
+why="$logs/why"
+: > "$why"
 
 skip() {
     if $no_skip && [ "${3:-}" != asked ]; then
@@ -56,16 +62,39 @@ skip() {
     fi
 }
 
+# A check's output is shown as it runs and kept, so that the summary can
+# count its checks and, if it failed, give the lines that say why, at most
+# 40: its FAIL and ERROR lines; from a scenario, a play's "fatal:" lines, its
+# own "== FAIL" lines and its FAILED line for an image, and the count of
+# TextbookImprover's suites that failed with each one's FAIL and ERROR lines;
+# or, where it printed none of those, its last 15 lines.
+why_lines='^ *(FAIL|FAILED|ERROR)\b|^== FAIL\b|^[0-9]+ suite\(s\) failed:|^ +[^ ]+\.(py|sh): +(FAIL|ERROR)\b|^fatal:'
 run() {
-    local name=$1
+    local name=$1 log status count
     shift
+    log="$logs/$name"
     printf '\n######## %s\n' "$name"
-    if "$@"; then
-        passed+=("$name")
-    else
-        printf 'FAIL %s\n' "$name"
-        failed+=("$name")
+    "$@" 2>&1 | tee "$log"
+    status=${PIPESTATUS[0]}
+    count=$(grep -c '^ok ' "$log")
+    if [ "$status" -eq 0 ]; then
+        if [ "$count" -gt 0 ]; then
+            passed+=("$name ($count checks)")
+        else
+            passed+=("$name")
+        fi
+        return
     fi
+    printf 'FAIL %s\n' "$name"
+    failed+=("$name")
+    {
+        printf 'FAIL %s, exit status %s:\n' "$name" "$status"
+        if grep -Eq "$why_lines" "$log"; then
+            grep -E "$why_lines" "$log" | head -n 40
+        else
+            tail -n 15 "$log"
+        fi | sed 's/^/    /'
+    } >> "$why"
 }
 
 have() { command -v "$1" >/dev/null 2>&1; }
@@ -179,9 +208,16 @@ for name in ${passed[@]+"${passed[@]}"}; do printf 'ok   %s\n' "$name"; done
 for name in ${skipped[@]+"${skipped[@]}"}; do printf 'skip %s\n' "$name"; done
 for name in ${failed[@]+"${failed[@]}"}; do printf 'FAIL %s\n' "$name"; done
 if [ ${#failed[@]} -gt 0 ]; then
+    printf '\n%d check(s) failed: %s\n' "${#failed[@]}" "${failed[*]}"
+    cat "$why"
     exit 1
 fi
 if [ ${#passed[@]} -eq 0 ]; then
     echo "Nothing ran."
     exit 1
+fi
+if [ ${#skipped[@]} -gt 0 ]; then
+    printf '\nEvery check that ran passed; %d skipped, which passing doesn'"'"'t cover.\n' "${#skipped[@]}"
+else
+    printf '\nEvery check passed.\n'
 fi

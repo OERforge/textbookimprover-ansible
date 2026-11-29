@@ -12,6 +12,7 @@ if [ -z "${BASH_VERSION:-}" ]; then exec bash "$0" "$@"; fi
 set -eu
 here=$(cd "$(dirname "$0")/.." && pwd)
 status=0
+results=()
 for image in "$@"; do
     printf '\n######## %s\n' "$image"
     mounts=(-v "$here:/collection:ro")
@@ -31,7 +32,16 @@ for image in "$@"; do
     if ! docker run --rm ${network[@]+"${network[@]}"} "${mounts[@]}" "${envs[@]}" "$image" \
             bash /collection/tests/scenario.sh; then
         echo "FAILED: $image"
+        results+=("FAIL $image")
         status=1
+    else
+        results+=("ok   $image")
     fi
 done
+# With more than one image, which passed and which failed, at the end of a
+# long log.
+if [ $# -gt 1 ]; then
+    printf '\n######## scenarios\n'
+    printf '%s\n' "${results[@]}"
+fi
 exit $status
