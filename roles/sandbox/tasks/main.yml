@@ -1,0 +1,99 @@
+- name: Install bubblewrap
+  when: ti_sandbox | bool
+  tags: [system]
+  become: true
+  ansible.builtin.apt:
+    name: "{{ query('oerforge.textbookimprover.bindep', profiles=['sandbox']) }}"
+    update_cache: true
+    cache_valid_time: 3600
+    install_recommends: false
+
+- name: Let bubblewrap make its namespaces under AppArmor, on Ubuntu 24.04
+  when:
+    - ti_sandbox | bool
+    - sandbox_apparmor_profile | bool
+    - ansible_facts['distribution'] == 'Ubuntu'
+    - ansible_facts['distribution_version'] == '24.04'
+  tags: [system]
+  become: true
+  block:
+    # 1 where AppArmor keeps unprivileged programs from making user
+    # namespaces; missing where the kernel has no such setting. The profile
+    # says it's for that case alone.
+    - name: Read whether AppArmor restricts user namespaces
+      ansible.builtin.slurp:
+        src: "{{ sandbox_restrict_file }}"
+      register: sandbox_restrict
+      failed_when: false
+
+    # There only where AppArmor is running and can be seen, as it can't be
+    # inside a container.
+    - name: Look for AppArmor's list of loaded profiles
+      ansible.builtin.stat:
+        path: "{{ sandbox_profiles_file }}"
+      register: sandbox_apparmor
+
+    - name: Note whether the profile is wanted and can be loaded
+      ansible.builtin.set_fact:
+        sandbox_profile_wanted: >-
+          {{ (sandbox_restrict.content | default('') | b64decode | trim) == '1'
+             and sandbox_apparmor.stat.exists }}
+
+    - name: Copy the profile in
+      when: sandbox_profile_wanted | bool
+      ansible.builtin.copy:
+        src: /usr/share/apparmor/extra-profiles/bwrap-userns-restrict
+        dest: /etc/apparmor.d/bwrap-userns-restrict
+        remote_src: true
+        owner: root
+        group: root
+        mode: "0644"
+      register: sandbox_profile_copied
+
+    - name: Read which profiles are loaded
+      when: sandbox_profile_wanted | bool
+      ansible.builtin.slurp:
+        src: "{{ sandbox_profiles_file }}"
+      register: sandbox_loaded
+
+    - name: Load it
+      when:
+        - sandbox_profile_wanted | bool
+        - sandbox_profile_copied is changed
+          or not (sandbox_loaded.content | b64decode is search('(?m)^bwrap '))
+      ansible.builtin.command:
+        argv: ["{{ sandbox_apparmor_parser }}", -r, /etc/apparmor.d/bwrap-userns-restrict]
+      changed_when: true
+
+# As TextbookImprover asks it before a run: where it can't, a run converts
+# under Landlock instead, and says so, so this warns and goes on. Docker's
+# default seccomp profile refuses it, so a container warns here.
+- name: Check that bubblewrap makes its namespaces
+  when: ti_sandbox | bool
+  tags: [user]
+  become: "{{ ti_user != ansible_facts['user_id'] }}"
+  become_user: "{{ ti_user }}"
+  block:
+    - name: Run a command in it
+      ansible.builtin.command:
+        argv: [bwrap, --unshare-all, --die-with-parent, --ro-bind, /, /, --proc, /proc, --dev, /dev, "true"]
+      register: sandbox_bwrap
+      failed_when: false
+      changed_when: false
+
+    - name: Note it if it can't
+      when: sandbox_bwrap.rc != 0
+      vars:
+        said: >-
+          {{ (sandbox_bwrap.stderr | default('', true) | trim).splitlines() | last
+             | default(sandbox_bwrap.msg | default(sandbox_bwrap.rc), true) }}
+      ansible.builtin.set_fact:
+        ti_warnings: >-
+          {{ ti_warnings | default([]) + ["bubblewrap can't make its namespaces here ("
+          ~ said ~ "), so TextbookImprover's sandbox falls back to the kernel's
+          Landlock, which is weaker, and each run says so."] }}
+
+    - name: Say so if it can
+      when: sandbox_bwrap.rc == 0
+      ansible.builtin.debug:
+        msg: bubblewrap makes its namespaces here.

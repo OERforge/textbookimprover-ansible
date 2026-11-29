@@ -23,6 +23,20 @@ uv_default_version: "0.13.9"
 uv_version: "{{ uv_default_version if developer_python39 | bool else '' }}"
 uv_release_url: https://github.com/astral-sh/uv/releases/download
 
+# The archive suite's checkers: bagit-python, for the bags packing makes,
+# and rocrate-validator, for their crates, from PyPI into the browser
+# checks' virtual environment (browser_checks_venv), whose Python the suites
+# run with. pip checks each package against the SHA-256s in
+# files/archive-checks/. bagit-python has only a source release, built with
+# apt's setuptools, so the test packages are installed with these too. Then
+# rocrate-validator's cache, its own in ~/.cache/rocrate-validator, is
+# filled from the network (rocrate-validator cache warm: RO-Crate's contexts
+# and the pages its profiles name, which it reads as data and nothing pins),
+# so that it can check a crate offline. They need that environment: with the
+# browser checks off, the play warns and installs neither. False takes them
+# out of it, and leaves the cache.
+developer_archive_checks: "{{ ti_profile == 'developer' }}"
+
 # openstax/cookbook at the commit TextbookImprover's CNX ports were made
 # from (notes/CNX-NOTES.md), named by CNX_COOKBOOK, which turns on the CNX
 # suite's comparisons with it. False takes CNX_COOKBOOK out of the shell's

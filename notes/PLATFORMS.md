@@ -11,7 +11,8 @@ What's known about each distribution the collection supports or may support, and
 - **Node**: 18.19.1, too old for Ace, which needs 20 (measured 2026-11-14).
 - **Pandoc** from `apt` is 3.1.3, which TextbookImprover refuses; the collection installs Pandoc's own releases.
 - **TeX Live** from `apt` is 2023's; TextbookImprover needs LaTeX 2026-06-01 or later, so the collection installs TinyTeX or TeX Live itself.
-- **bubblewrap** 0.9.0, in `main`. Its AppArmor profile, `bwrap-userns-restrict`, is an extra profile in `apparmor-profiles`, under `/usr/share/apparmor/extra-profiles/`, which nothing loads until it's copied into `/etc/apparmor.d/` (read in the packages, 2026-11-19).
+- **bubblewrap** 0.9.0, in `main`. Its AppArmor profile, `bwrap-userns-restrict`, is an extra profile in `apparmor-profiles`, under `/usr/share/apparmor/extra-profiles/`, which nothing loads until it's copied into `/etc/apparmor.d/` (read in the packages, 2026-11-19). The profile's own comment says it's for a system that restricts user namespaces, which `/proc/sys/kernel/apparmor_restrict_unprivileged_userns` gives as 1, so the `sandbox` role loads it only there. Inside a container AppArmor can't be seen (`/sys/kernel/security/apparmor/` isn't there), so the role's copy and load were tried there against stand-ins for the kernel's two files and `apparmor_parser` (measured 2026-11-29), not on a machine running Ubuntu itself.
+- **setuptools** 68.1.2 from `apt` needs `python3-wheel` to build a wheel (`invalid command 'bdist_wheel'` without it, building bagit-python 1.9.0); 26.04's and Debian 13's 78.1.1 build one without it (measured 2026-11-29). setuptools-scm is 8.0.4.
 
 ## Ubuntu 26.04 LTS (resolute)
 
@@ -35,6 +36,12 @@ Measured 2026-11-19 on 13.7, built with `debootstrap --variant=minbase` from `de
 - **`gpgv`**: not installed with `apt`, which checks the archive with Sequoia's `sqv` on Debian 13; Ubuntu's `apt` still brings `gpgv`. Hence `gpgv [platform:dpkg]` in `bindep.txt`, since the roles check signatures with it.
 - **User namespaces**: not restricted by AppArmor as Ubuntu restricts them, by default (read).
 - **WSL**: not yet tried (`wsl --install Debian`).
+
+## The archive suite's checkers, on all three
+
+- **bagit-python** and **rocrate-validator** aren't packaged in `apt` on any of the three (measured 2026-11-29), so they come from PyPI. bagit-python 1.9.0 has only a source release; rocrate-validator 0.14.0 needs Python 3.10 or later and 31 other packages, all with wheels, at the same versions under 3.12, 3.13, and 3.14.
+- **rocrate-validator's cache** (`rocrate-validator cache warm`) asked for 16 addresses on 2026-11-29; with them cached, the archive suite's crate checks passed with the network refused (measured on Ubuntu 24.04). Three of the 16, for other profiles than RO-Crate's (Workflow Testing, ISA, and Workflow RO-Crate), were refused by this test network, and it exits 1 when any is.
+- **bubblewrap** in a container under Docker's default seccomp profile can't make its namespaces ("No permissions to create a new namespace"), on all three (measured 2026-11-29).
 
 ## The browser checks, on all three
 

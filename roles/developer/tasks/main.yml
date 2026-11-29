@@ -1,5 +1,5 @@
 - name: Install the test suites' Python packages
-  when: developer_test_packages | bool
+  when: developer_test_packages | bool or developer_archive_checks | bool
   tags: [system]
   become: true
   ansible.builtin.apt:
@@ -225,3 +225,145 @@
         state: "{{ 'present' if developer_cookbook | bool else 'absent' }}"
         block: |
           export CNX_COOKBOOK="{{ cookbook_dir }}"
+
+    - name: Install the archive suite's checkers, and take them out
+      vars:
+        venv: "{{ browser_checks_venv }}"
+        pw: "{{ playwright_version | default('', true) | string }}"
+        archive_files: "{{ role_path }}/files/archive-checks"
+        # bagit and every package rocrate-validator's file pins, by name
+        archive_names: >-
+          {{ (lookup('file', archive_files ~ '/rocrate-validator.txt').splitlines()
+              | select('match', '^[A-Za-z0-9]') | map('regex_replace', '==.*', '') | list)
+             + ['bagit'] }}
+      block:
+        - name: Note that they lack the browser checks' environment
+          when: developer_archive_checks | bool and pw | length == 0
+          ansible.builtin.set_fact:
+            ti_warnings: >-
+              {{ ti_warnings | default([]) + ["developer_archive_checks is on, but the
+              browser checks are off, and the archive suite's checkers go in their
+              environment, so the suite skips its bag and crate checks: turn
+              ti_browser_checks on, or developer_archive_checks off."] }}
+
+        - name: Install them
+          when: developer_archive_checks | bool and pw | length > 0
+          block:
+            - name: Copy their pinned requirements in
+              ansible.builtin.copy:
+                src: "archive-checks/{{ item }}"
+                dest: "{{ venv }}/textbookimprover-archive-{{ item }}"
+                mode: "0644"
+              loop: [rocrate-validator.txt, bagit.txt]
+
+            - name: Install rocrate-validator, refused unless every wheel's SHA-256 matches
+              ansible.builtin.command:
+                argv:
+                  - "{{ venv }}/bin/python"
+                  - -m
+                  - pip
+                  - install
+                  - --disable-pip-version-check
+                  - --no-input
+                  - --require-hashes
+                  - "--only-binary=:all:"
+                  - -r
+                  - "{{ venv }}/textbookimprover-archive-rocrate-validator.txt"
+              register: developer_rocrate_pip
+              changed_when: "'Successfully installed' in developer_rocrate_pip.stdout"
+
+            # Built from its source release with the system's setuptools,
+            # which the venv sees, so pip fetches nothing to build it with.
+            - name: Install bagit-python, refused unless its SHA-256 matches
+              ansible.builtin.command:
+                argv:
+                  - "{{ venv }}/bin/python"
+                  - -m
+                  - pip
+                  - install
+                  - --disable-pip-version-check
+                  - --no-input
+                  - --require-hashes
+                  - --no-build-isolation
+                  - --no-deps
+                  - -r
+                  - "{{ venv }}/textbookimprover-archive-bagit.txt"
+              register: developer_bagit_pip
+              changed_when: "'Successfully installed' in developer_bagit_pip.stdout"
+
+            - name: Ask them their versions
+              ansible.builtin.command:
+                argv:
+                  - "{{ venv }}/bin/python"
+                  - -I
+                  - -c
+                  - |
+                    import importlib.metadata as m
+                    import bagit
+                    print(m.version("bagit"), m.version("roc-validator"))
+              register: developer_archive_said
+              changed_when: false
+
+            - name: Check that they're the versions pinned
+              ansible.builtin.assert:
+                that: developer_archive_said.stdout == '1.9.0 0.14.0'
+                fail_msg: "bagit-python and rocrate-validator say {{ developer_archive_said.stdout | truncate(200) }}."
+                success_msg: >-
+                  bagit-python {{ developer_archive_said.stdout.split() | first }},
+                  rocrate-validator {{ developer_archive_said.stdout.split() | last }}
+
+            # What it fetches is data it checks crates against, which nothing
+            # here pins: a page that's changed or refused changes only which
+            # crates pass. It skips what's cached already, and exits 1 when
+            # anything can't be fetched, which a later run tries again.
+            - name: Fill rocrate-validator's cache
+              ansible.builtin.command:
+                argv: ["{{ venv }}/bin/rocrate-validator", cache, warm]
+              environment:
+                COLUMNS: "400"
+                NO_COLOR: "1"
+              register: developer_rocrate_warm
+              failed_when: developer_rocrate_warm.rc not in [0, 1]
+              changed_when: developer_rocrate_warm.stdout is search('Summary:\s*[1-9][0-9]* cached')
+
+            - name: Note what it couldn't fetch
+              when: developer_rocrate_warm.rc == 1
+              vars:
+                refused: "{{ developer_rocrate_warm.stdout | regex_findall('(https?://\\S+)\\s+│\\s+failed') }}"
+              ansible.builtin.set_fact:
+                ti_warnings: >-
+                  {{ ti_warnings | default([]) + ["rocrate-validator's cache warm couldn't
+                  fetch " ~ (refused | join(', ') if refused else 'everything it asked for')
+                  ~ "; a crate check that needs those reaches for the network, and the
+                  next run tries them again."] }}
+
+        - name: Find those in the environment, if they're not wanted
+          when: not developer_archive_checks | bool
+          ansible.builtin.command:
+            argv:
+              - "{{ venv }}/bin/python"
+              - -I
+              - -c
+              - |
+                import importlib.metadata as m, sys
+                prefix = sys.prefix + "/"
+                wanted = {n.lower().replace("_", "-") for n in " ".join(sys.argv[1:]).split()}
+                for d in m.distributions():
+                    name = (d.metadata["Name"] or "").lower().replace("_", "-")
+                    if name in wanted and str(d.locate_file("")).startswith(prefix):
+                        print(name)
+              - "{{ archive_names | join(' ') }}"
+          register: developer_archive_left
+          changed_when: false
+          failed_when: false
+
+        - name: Take them out
+          when:
+            - not developer_archive_checks | bool
+            - developer_archive_left.rc | default(1) == 0
+            - developer_archive_left.stdout_lines | length > 0
+          ansible.builtin.command:
+            argv: >-
+              {{ [venv ~ '/bin/python', '-m', 'pip', 'uninstall', '--disable-pip-version-check',
+                  '-y'] + developer_archive_left.stdout_lines }}
+          changed_when: true

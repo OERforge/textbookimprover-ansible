@@ -3,7 +3,7 @@
 # this collection's lookup plugin, oerforge.textbookimprover.bindep.
 #
 # Profiles: default (converting a book), pdf, validators, browser, slides,
-# test. Pandoc, TinyTeX, epubcheck, the Nu checker, veraPDF, Playwright and
+# sandbox, test. Pandoc, TinyTeX, epubcheck, the Nu checker, veraPDF, Playwright and
 # its Chromium, Node, and Ace come from their own projects, not from a
 # package manager, so they aren't here.
 #
@@ -93,6 +93,20 @@ xfonts-cyrillic [browser platform:ubuntu]
 # Decks saved as ODP or PowerPoint 97-2003
 libreoffice-impress [slides]
 
+# The sandbox a conversion runs in, and on Ubuntu 24.04 the package with
+# AppArmor's profile that lets it make user namespaces there, which the
+# sandbox role loads where AppArmor restricts them
+bubblewrap [sandbox]
+apparmor-profiles [platform:ubuntu-24.04 sandbox]
+
 # The test suites only
 python3-fonttools [test]
 python3-docx [platform:dpkg test]
+# util/check-inputs.py and the convert suite's traced case run under it
+strace [test]
+# bagit-python, which the archive suite checks bags with, has only a source
+# release, which the developer role builds with these (Ubuntu 24.04's
+# setuptools needs wheel's bdist_wheel; later ones have their own)
+python3-setuptools [platform:dpkg test]
+python3-setuptools-scm [platform:dpkg test]
+python3-wheel [platform:dpkg test]

@@ -1,0 +1,21 @@
+# TextbookImprover converts in bubblewrap where bubblewrap can make its
+# namespaces, and under the kernel's Landlock, which is weaker, where it
+# can't. ti_sandbox (in base's defaults) installs it from apt.
+#
+# Ubuntu 24.04 keeps an unprivileged program from making user namespaces
+# unless an AppArmor profile lets it, and its bubblewrap package has none.
+# AppArmor's extra profiles (the apparmor-profiles package) have one,
+# bwrap-userns-restrict, which nothing loads; where AppArmor is running with
+# that restriction on, the role copies it into /etc/apparmor.d and loads
+# it, as TextbookImprover's installation page does. Ubuntu 26.04 and Debian
+# 13 need nothing, and WSL doesn't run AppArmor. False leaves AppArmor
+# alone. Neither the package nor the profile is removed when either switch
+# is off: they're the system's, and something else may use them.
+sandbox_apparmor_profile: true
+
+# Where the kernel says whether AppArmor restricts user namespaces and which
+# profiles it has loaded, and the program that loads one: changed only to
+# test the role where AppArmor can't be seen, as in a container.
+sandbox_restrict_file: /proc/sys/kernel/apparmor_restrict_unprivileged_userns
+sandbox_profiles_file: /sys/kernel/security/apparmor/profiles
+sandbox_apparmor_parser: apparmor_parser

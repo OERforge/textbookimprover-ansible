@@ -45,7 +45,7 @@ PLATFORMS = {
     "Debian 13": {"debian", "debian-trixie", "debian-13", "dpkg", "base-py3"},
     "Rocky 10.2": {"rocky", "rocky-red", "rocky-10", "rocky-10.2", "rpm", "redhat", "base-py3"},
 }
-PROFILES = ["default", "pdf", "validators", "browser", "slides", "test"]
+PROFILES = ["default", "pdf", "validators", "browser", "slides", "sandbox", "test"]
 
 # Rules that use every kind of selector, since neither file has a negation
 # or a group that matches on the platforms above.

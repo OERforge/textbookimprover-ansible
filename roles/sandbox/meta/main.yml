@@ -1,0 +1,7 @@
+galaxy_info:
+  author: TextbookImprover's contributors
+  description: bubblewrap, the sandbox TextbookImprover converts in, and on Ubuntu 24.04 the AppArmor profile it needs there.
+  license: MIT
+  min_ansible_version: "2.16"
+dependencies:
+  - role: oerforge.textbookimprover.base
