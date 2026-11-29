@@ -2,7 +2,7 @@
 
 Using the playbooks needs nothing installed beforehand: `bootstrap.sh` installs `ansible-core` and `git` with `apt` and does the rest (README, Running it). Changing the collection needs more: the tools its checks run, Docker for the checks in containers, and a few programs `util/update-pins.py` calls. The playbooks install none of these, since TextbookImprover doesn't need them, and its `developer` profile is for working on TextbookImprover, not on the collection.
 
-The commands below are for Ubuntu 24.04 and 26.04 and Debian 13.
+The commands below are for Ubuntu 24.04 and 26.04 and Debian 13. [On Ubuntu 22.04](#on-ubuntu-2204) and [Under WSL](#under-wsl) say what differs there.
 
 ## A clone to work in
 
@@ -47,11 +47,42 @@ sudo apt install docker.io
 
 Docker's daemon runs as root. A user in the `docker` group can do anything root can on that machine, so either run the scenarios with `sudo`, or add yourself to the group (`sudo usermod -aG docker "$USER"`, then log in again) only on a machine where that's acceptable. Rootless Podman would avoid it, but the scripts call `docker`, and they haven't been tried with Podman.
 
+With `sudo`, run the scenarios by themselves, naming the images: `sudo tests/run-scenarios.sh ubuntu:24.04 ubuntu:26.04`. `sudo tests/run-all.sh --containers` would run the quick checks as root too, with `sudo`'s own `PATH`, which leaves out the venv, so the bindep and lint checks would be skipped. `sudo` also drops the `TI_TEST_*` variables unless they're given after it (`sudo TI_TEST_PLAYBOOK=developer tests/run-scenarios.sh …`).
+
 What a run needs besides:
 
 - **Images**: `ubuntu:24.04` and `ubuntu:26.04` from Docker Hub unless `TI_TEST_IMAGES` names others, and `debian:13` for Debian. Docker Hub limits anonymous pulls, so a pull may be refused for a while after many.
 - **Disk**: the `user` playbook with every part, and the suites' output, came to 3.8 GB in one container. With `TI_TEST_PLAYBOOK=developer`, the full TeX Live alone is 4.9 GB, so check `df` before running two side by side.
 - **Time**: on two processors, about 40 minutes for the `user` playbook's three runs and the suites with one Pandoc, and about 55 for the `developer` playbook's.
+
+## On Ubuntu 22.04
+
+The playbooks don't run on Ubuntu 22.04 (the `base` role stops there), but the checks do, and the scenarios run the playbooks in containers of the releases they support. Two things differ from the commands above:
+
+- **ShellCheck**: 22.04's `apt` has ShellCheck 0.8.0, older than the 0.9.0 CI runs. Leave `shellcheck` out of the `apt` line and install ShellCheck 0.9.0 into the venv from PyPI, where [shellcheck-py](https://pypi.org/project/shellcheck-py/) packages it:
+
+  ```bash
+  ~/.local/share/textbookimprover-ansible-dev/bin/pip install shellcheck-py==0.9.0.6
+  ```
+
+  With the venv active, its `shellcheck` comes first on `PATH`. The same line gives Ubuntu 26.04 and Debian 13 the release CI runs.
+- **Python 3.10**: `ansible-core` 2.18 and later need Python 3.11, and `ansible-lint` 26.11.0 doesn't take 2.17, so pip installs `ansible-core` 2.16 with it. That's enough for linting; the venv's `ansible-core` doesn't run the scenarios' playbooks, which use each container's own.
+
+With these, the quick checks ran on Ubuntu 22.04 under WSL 2 (2026-11-29). The checks in containers haven't been tried on 22.04.
+
+## Under WSL
+
+The quick checks need nothing different under WSL. The checks in containers need a Docker that the WSL distribution can reach, in one of two ways:
+
+- **Docker Desktop** on Windows, with its WSL integration turned on for the distribution (Settings, Resources, WSL integration), which makes `docker` there talk to Docker Desktop's engine. Don't install `docker.io` in the distribution as well. [Docker Desktop's license](https://docs.docker.com/subscription/desktop-license/) makes it free for personal use, education, non-commercial open-source projects, and businesses with fewer than 250 employees and less than $10 million in annual revenue; other use needs a paid subscription.
+- **`docker.io`** in the distribution, as above. Its package starts Docker only through systemd: it has a systemd unit and no other start script, on 22.04 and on 24.04. WSL runs systemd only when `/etc/wsl.conf` asks for it, which a distribution installed some time ago may not ([Microsoft's page on systemd in WSL](https://learn.microsoft.com/en-us/windows/wsl/systemd)). `ps -p 1 -o comm=` prints `systemd` when it's running. If it prints `init` instead, add these lines to `/etc/wsl.conf`, run `wsl --shutdown` in Windows, and open the distribution again:
+
+  ```ini
+  [boot]
+  systemd=true
+  ```
+
+Neither has been tried with these checks.
 
 ## New pins
 

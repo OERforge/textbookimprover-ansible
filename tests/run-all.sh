@@ -115,7 +115,7 @@ bindep_path=${bindep_path:-${PYTHONPATH:-}}
 if ! have python3; then
     skip bindep "no python3"
 elif ! PYTHONPATH=$bindep_path python3 -c 'import bindep.depends' >/dev/null 2>&1; then
-    skip bindep "python3 can't import bindep; pip install bindep, or name a folder holding it in TI_TEST_BINDEP"
+    skip bindep "python3 can't import bindep; DEVELOPING.md's venv has it, or name a folder holding it in TI_TEST_BINDEP"
 elif ! PYTHONPATH=$bindep_path python3 -c 'import ansible.plugins.lookup' >/dev/null 2>&1; then
     # The check loads the collection's lookup plugin, which is Ansible's
     # code: a python3 with bindep and no Ansible, as where ansible-lint
@@ -163,7 +163,7 @@ lint() {
     return $status
 }
 if ! have ansible-lint; then
-    skip lint "no ansible-lint on PATH; pipx install ansible-lint"
+    skip lint "no ansible-lint on PATH; DEVELOPING.md says how to install it"
 else
     run lint lint
 fi
@@ -188,7 +188,7 @@ shell_check() {
 if ! have dash; then
     skip shell "no dash; apt install dash"
 elif ! have shellcheck; then
-    skip shell "no shellcheck on PATH; apt install shellcheck, or pipx install shellcheck-py"
+    skip shell "no shellcheck on PATH; DEVELOPING.md says how to install it"
 else
     run shell shell_check
 fi
@@ -197,9 +197,9 @@ fi
 if ! $containers; then
     skip containers "not asked for; --containers runs them" asked
 elif ! have docker; then
-    skip containers "no docker"
+    skip containers "no docker; DEVELOPING.md says how to install it"
 elif ! docker info >/dev/null 2>&1; then
-    skip containers "docker is there but its daemon isn't answering"
+    skip containers "docker is there but docker info failed: its daemon isn't running, or this user may not use it; see DEVELOPING.md"
 else
     read -r -a images <<<"${TI_TEST_IMAGES:-ubuntu:24.04 ubuntu:26.04}"
     if $suites; then
