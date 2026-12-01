@@ -3,7 +3,8 @@
 # start of "<suite>: skip <text>", as tests/run-all.sh lists the skips; a line
 # beginning "3.9: " counts only under the suites' stand-in for Pandoc 3.9.
 # Any other skip fails the scenario: the play left out what the suites need.
-# Measured on Ubuntu 24.04 with TextbookImprover 0.10 and Pandoc 3.14.
+# Measured on Ubuntu 24.04, 26.04, and Debian 13 with TextbookImprover 0.11
+# and Pandoc 3.14, and on 24.04 with 3.13 and 3.12.1.
 
 # The test user isn't root, as the suite's check of another user's file asks.
 run-unit-tests\.py: skip +not root, or no setpriv
@@ -31,7 +32,7 @@ run-latex-tests\.py: skip +a passage babel's otherlanguage or babeltags begin in
 run-latex-tests\.py: skip +and that book's copy, built with LuaLaTeX and with pdfLaTeX's tagging
 
 # Under the stand-in for Pandoc 3.9, the decks TextbookImprover writes only
-# with a later Pandoc (measured with the user playbook and TextbookImprover's
-# main, whose stand-in passes; 0.10's doesn't).
+# with a later Pandoc (measured with the user playbook and TextbookImprover
+# 0.11, whose stand-in passes; 0.10's doesn't).
 3.9: run-slides-tests\.py: skip +Pandoc 3\.9 writes no
 3.9: run-decks-tests\.py: skip +(\d+ checks of [^:]+: )?Pandoc 3\.9 is too old for a deck's

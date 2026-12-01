@@ -5,7 +5,7 @@ ti_source: "{{ 'git' if ti_profile == 'developer' else 'release' }}"
 
 # The release (without its "v") for ti_source: release, or the branch, tag,
 # or commit for ti_source: git.
-ti_version: "{{ '0.10' if ti_source == 'release' else 'main' }}"
+ti_version: "{{ '0.11' if ti_source == 'release' else 'main' }}"
 
 # Where it goes: the installation page's folders by default.
 ti_dir: >-

@@ -12,6 +12,7 @@ tinytex_pins:
 # snapshot. A date not here needs its SHA-512 in the inventory, as
 # ti_pins.tex_snapshot, which can add a date but never replace one of these.
 tex_snapshot_pins:
+  "2026-11-30": 36fa9f38a8ae9b98841383dd1ae6d37498925d295757bf119668062077f4fc3b4ea70c9c7666c0086b1b133aaeb281ddae7dfe15b471160d43df54c7e53b5681
   "2026-11-20": 465b3f100a0d9d722e4829eac98ac3788680757d3984e4438dcf965f4646579d18ed2be2a7a2a0cc1a115bba0ba3a8afa0e0552c90440ad1614987f9029406ba
 
 # TeX Live's signing key, whose copy is files/texlive.asc. Its installer

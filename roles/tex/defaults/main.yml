@@ -32,7 +32,7 @@ texlive_version: "{{ texlive_default_version if ti_tex | bool and ti_profile == 
 # room needed for both meanwhile. A package added by hand with tlmgr goes
 # then; name it in tex_extra_packages instead. A TeX already at the date is
 # left alone, with no request to the snapshot.
-tex_snapshot: "2026-11-20"
+tex_snapshot: "2026-11-30"
 tex_snapshot_url: https://texlive.info/tlnet-archive
 
 # Packages held at a date of their own, each installed as it was on that day,

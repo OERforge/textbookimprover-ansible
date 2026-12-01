@@ -20,7 +20,7 @@ ti_browser_checks: true
 ti_libreoffice: "{{ ti_profile == 'developer' }}"
 # The sandbox TextbookImprover converts in, bubblewrap, and on Ubuntu 24.04
 # the AppArmor profile it needs there (the sandbox role): on in both. 0.10
-# doesn't use it.
+# and 0.11 don't use it.
 ti_sandbox: true
 # The fonts for OpenStax's books (Noto Sans Math, and TeX Live's Noto
 # Emoji), which no other book needs: off unless asked for.
