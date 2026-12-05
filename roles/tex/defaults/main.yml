@@ -113,6 +113,8 @@ tex_packages:
   - ulem
   - wasysym
   - wrapfig
+  # A page's raw LaTeX that TextbookImprover keeps: \hangparas
+  - hanging
 
 # More packages: a language's babel- and hyphen- packages, say, or what a
 # book of your own loads.
