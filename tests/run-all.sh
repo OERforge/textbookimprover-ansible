@@ -24,6 +24,8 @@ if [ -z "${BASH_VERSION:-}" ]; then exec bash "$0" "$@"; fi
 #   lint        ansible-lint on PATH (run offline, at its production profile)
 #   shell       dash and shellcheck on PATH, for bootstrap.sh, which is POSIX sh
 #   containers  tests/run-scenarios.sh: Docker, and the network
+# DEVELOPING.md says how to install them, with a virtual environment for
+# ansible-lint and bindep that has to be active when this runs.
 #
 # TI_TEST_IMAGES is "ubuntu:24.04 ubuntu:26.04" if unset. Everything else
 # tests/scenario.sh reads (TI_TEST_CA, TI_TEST_SOURCES, TI_TEST_BINDEP,
