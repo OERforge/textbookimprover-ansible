@@ -19,3 +19,10 @@ ti_repository: https://github.com/OERforge/textbookimprover.git
 # The developer profile makes its clone once and then leaves it alone, since
 # it's the developer's own to update and may hold work in progress.
 ti_update_clone: "{{ ti_profile != 'developer' }}"
+
+# With ti_man_pages, where the manual pages go, in man1/ and man7/: the folder
+# man searches for a person's own pages when ~/.local/bin is on PATH, as the
+# play's shell settings put it. The note says which commit they were built
+# from and which pages were written, so that only those are ever removed.
+ti_man_dir: "{{ ti_home }}/.local/share/man"
+ti_man_pages_note: "{{ ti_home }}/.config/textbookimprover-ansible/man-pages"

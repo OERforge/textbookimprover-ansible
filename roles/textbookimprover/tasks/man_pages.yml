@@ -1,0 +1,63 @@
+# TextbookImprover's manual pages (ti_man_pages), built from the clone's own
+# sources by its util/man-pages.py with the Pandoc the play installed, into
+# ti_man_dir, and built again when the clone's commit changes; the pages an
+# earlier build wrote that the new one doesn't are removed then
+# (files/man-pages.sh). A clone without the script, as 0.11's, or the switch
+# off, takes away the pages built before, which describe another version.
+# With ~/.local/bin on PATH, as the play puts it, man looks in
+# ~/.local/share/man, the default ti_man_dir, and so does man-db's index of
+# a person's own pages, which is made again after either.
+- name: Look for the clone's util/man-pages.py
+  ansible.builtin.stat:
+    path: "{{ ti_dir | trim }}/util/man-pages.py"
+  register: ti_man_script
+
+- name: Build the manual pages, unless they're from this commit already
+  when: ti_man_pages | bool and ti_man_script.stat.exists
+  ansible.builtin.command:
+    argv:
+      - sh
+      - -c
+      - "{{ lookup('ansible.builtin.file', 'man-pages.sh') }}"
+      - man-pages.sh
+      - build
+      - "{{ ti_dir | trim }}"
+      - "{{ ti_clone.after }}"
+      - "{{ ti_man_dir }}"
+      - "{{ ti_man_pages_note }}"
+  environment:
+    # The play's Pandoc, which ti_bin_dir links to, before any other.
+    PATH: "{{ ti_bin_dir }}:{{ ansible_facts['env']['PATH'] }}"
+  register: ti_man_build
+  changed_when: (ti_man_build.stdout_lines | last | default('')) is match('built ')
+  # A clone of a branch may hold work whose sources aren't current yet;
+  # that's said at the play's end, not made the play's failure.
+  failed_when: false
+
+- name: Note why they weren't built
+  when: >-
+    ti_man_build.rc | default(0) != 0
+    or (ti_man_build.stdout_lines | default([]) | last | default('')) == 'no pandoc'
+  ansible.builtin.set_fact:
+    ti_warnings: >-
+      {{ ti_warnings | default([]) + ["TextbookImprover's manual pages weren't built
+      into " ~ ti_man_dir ~ (": there's no Pandoc on PATH to build them with."
+      if ti_man_build.rc == 0 else
+      "; util/man-pages.py failed, its last lines: " ~
+      ((ti_man_build.stderr_lines | default([]) | select | list)[-3:] | join(' / ')))] }}
+
+- name: Remove the manual pages built before
+  when: not (ti_man_pages | bool and ti_man_script.stat.exists)
+  ansible.builtin.command:
+    argv:
+      - sh
+      - -c
+      - "{{ lookup('ansible.builtin.file', 'man-pages.sh') }}"
+      - man-pages.sh
+      - remove
+      - "{{ ti_man_dir }}"
+      - "{{ ti_man_pages_note }}"
+  environment:
+    PATH: "{{ ti_bin_dir }}:{{ ansible_facts['env']['PATH'] }}"
+  register: ti_man_removed
+  changed_when: (ti_man_removed.stdout_lines | last | default('')) != 'removed 0'

@@ -25,6 +25,11 @@ ti_sandbox: true
 # The fonts for OpenStax's books (Noto Sans Math, and TeX Live's Noto
 # Emoji), which no other book needs: off unless asked for.
 ti_fonts: false
+# TextbookImprover's manual pages, built with Pandoc from the clone's own
+# sources for man to read (the textbookimprover role): on in both, where the
+# clone has util/man-pages.py, as TextbookImprover's main has, and its
+# releases after 0.11 will.
+ti_man_pages: true
 
 # The person the tools are installed for, and their home folder: the person
 # running the play unless the inventory says otherwise.

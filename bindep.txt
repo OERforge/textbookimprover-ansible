@@ -3,9 +3,9 @@
 # this collection's lookup plugin, oerforge.textbookimprover.bindep.
 #
 # Profiles: default (converting a book), pdf, validators, browser, slides,
-# sandbox, test. Pandoc, TinyTeX, epubcheck, the Nu checker, veraPDF, Playwright and
-# its Chromium, Node, and Ace come from their own projects, not from a
-# package manager, so they aren't here.
+# man, sandbox, test. Pandoc, TinyTeX, epubcheck, the Nu checker, veraPDF,
+# Playwright and its Chromium, Node, and Ace come from their own projects,
+# not from a package manager, so they aren't here.
 #
 # The RPM lines are from package indexes and haven't been installed; the Red
 # Hat family isn't supported yet (notes/PLATFORMS.md).
@@ -92,6 +92,9 @@ xfonts-cyrillic [browser platform:ubuntu]
 
 # Decks saved as ODP or PowerPoint 97-2003
 libreoffice-impress [slides]
+
+# man, for TextbookImprover's manual pages, which a minimal image lacks
+man-db [man]
 
 # The sandbox a conversion runs in, and on Ubuntu 24.04 the package with
 # AppArmor's profile that lets it make user namespaces there, which the

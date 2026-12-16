@@ -22,7 +22,7 @@ if [ -z "${BASH_VERSION:-}" ]; then exec bash "$0" "$@"; fi
 #   skips       tests/unit/test_check_skips.py: python3
 #   retry       tests/unit/test_retryable.py: python3
 #   lint        ansible-lint on PATH (run offline, at its production profile)
-#   shell       dash and shellcheck on PATH, for bootstrap.sh, which is POSIX sh
+#   shell       dash and shellcheck on PATH, for the scripts in POSIX sh
 #   containers  tests/run-scenarios.sh: Docker, and the network
 # DEVELOPING.md says how to install them, with a virtual environment for
 # ansible-lint and bindep that has to be active when this runs.
@@ -170,13 +170,16 @@ else
     run lint lint
 fi
 
-# shell: bootstrap.sh is POSIX sh throughout, so dash, which is Debian's and
-# Ubuntu's sh, has to parse it, and ShellCheck finds nothing in it as sh.
-# And it's one group, read whole before any of it runs, so every copy of it
-# cut short at a line's end, from its first command on, fails to parse, and
-# runs nothing.
+# shell: bootstrap.sh and the textbookimprover role's man-pages.sh are POSIX
+# sh throughout, so dash, which is Debian's and Ubuntu's sh, has to parse
+# them, and ShellCheck finds nothing in them as sh. And bootstrap.sh is one
+# group, read whole before any of it runs, so every copy of it cut short at
+# a line's end, from its first command on, fails to parse, and runs nothing.
 shell_check() {
-    dash -n "$here/bootstrap.sh" && shellcheck -s sh "$here/bootstrap.sh" || return 1
+    local script
+    for script in bootstrap.sh roles/textbookimprover/files/man-pages.sh; do
+        dash -n "$here/$script" && shellcheck -s sh "$here/$script" || return 1
+    done
     local lines first n
     lines=$(wc -l < "$here/bootstrap.sh")
     first=$(grep -n -v -m 1 -e '^#' -e '^$' "$here/bootstrap.sh" | cut -d: -f1)

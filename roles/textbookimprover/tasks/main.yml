@@ -1,3 +1,13 @@
+- name: Install man, for the manual pages
+  when: ti_man_pages | bool
+  tags: [system]
+  become: true
+  ansible.builtin.apt:
+    name: "{{ query('oerforge.textbookimprover.bindep', profiles=['man']) }}"
+    update_cache: true
+    cache_valid_time: 3600
+    install_recommends: false
+
 - name: Install TextbookImprover
   tags: [user]
   become: "{{ ti_user != ansible_facts['user_id'] }}"
@@ -144,3 +154,6 @@
       loop: "{{ ti_old_state.results }}"
       loop_control:
         label: "{{ item.item }}"
+
+    - name: Build or remove the manual pages
+      ansible.builtin.import_tasks: man_pages.yml

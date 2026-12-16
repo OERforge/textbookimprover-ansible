@@ -164,6 +164,21 @@ else
     play --tags user | ending
 fi
 
+say "TextbookImprover's manual pages, where the clone has util/man-pages.py"
+# A minimal image's man is a stub saying the image is minimized, with the
+# real one moved aside to man.REAL (dpkg-divert).
+if as_tester bash -ic '[ -f "$T/util/man-pages.py" ]' 2>/dev/null; then
+    man_command=man
+    [ -x /usr/bin/man.REAL ] && man_command=/usr/bin/man.REAL
+    if ! as_tester bash -ic "$man_command -w textbookimprover textbookimprover-convert &&
+            apropos textbookimprover-convert" 2>/dev/null; then
+        echo "FAIL: man doesn't find TextbookImprover's manual pages"
+        exit 1
+    fi
+else
+    echo "none to build: the clone has no util/man-pages.py"
+fi
+
 say "what the user's shell has"
 as_tester bash -ic 'echo "T=$T"; command -v pandoc; pandoc --version | head -1;
     git -C "$T" log -1 --format="%h %s";
