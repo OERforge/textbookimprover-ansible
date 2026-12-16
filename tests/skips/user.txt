@@ -4,7 +4,8 @@
 # beginning "3.9: " counts only under the suites' stand-in for Pandoc 3.9.
 # Any other skip fails the scenario: the play left out what the suites need.
 # Measured on Ubuntu 24.04, 26.04, and Debian 13 with TextbookImprover 0.11
-# and Pandoc 3.14, and on 24.04 with 3.13 and 3.12.1.
+# and Pandoc 3.14, and on 24.04 with 3.13 and 3.12.1; the skips of the suites
+# 0.11 doesn't have, on 24.04 with TextbookImprover's main and Pandoc 3.14.
 
 # The test user isn't root, as the suite's check of another user's file asks.
 run-unit-tests\.py: skip +not root, or no setpriv
@@ -15,8 +16,22 @@ run-slides-tests\.py: skip +LibreOffice not found
 # OpenStax's cookbook is the developer profile's.
 run-cnx-tests\.py: skip +set CNX_COOKBOOK to a clone of openstax/cookbook
 
-# fontTools comes with the developer profile's test packages.
+# fontTools and strace come with the developer profile's test packages.
 run-pdf-tests\.py: skip +no fontTools to make a CFF2 variable font
+run-convert-tests\.py: skip +strace not installed
+
+# Python 3.9 is the developer profile's (developer_python39).
+run-portability-test\.py: skip +compiling with Python 3\.9, which isn't installed
+
+# bagit-python and rocrate-validator are the developer profile's
+# (developer_archive_checks).
+run-archive-tests\.py: skip +bagit-python not installed
+run-archive-tests\.py: skip +rocrate-validator not installed
+
+# A container under Docker's default seccomp profile, as the scenarios run
+# in, lets no program make user namespaces, so bubblewrap can't, and the
+# play says so at its end.
+run-check-tests\.py: skip +bubblewrap doesn't work here
 
 # German, which the installation page's TeX packages don't include: the line
 # that says so, then each check it leaves out.

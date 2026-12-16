@@ -30,6 +30,7 @@ What changed, newest first, as [Keep a Changelog](https://keepachangelog.com/en/
 
 ### Changed
 
+- **The skip lists take TextbookImprover's `main`** (`tests/skips/`), whose new suites and checks skip without the `developer` profile's parts in the `user` profile: the convert suite's traced case without `strace`, the portability suite's compiling without Python 3.9, and the archive suite's bag and crate checks without bagit-python and rocrate-validator. Both lists allow the check suite's skip of Ace's own sandbox where bubblewrap can't make its namespaces, as in the scenarios' containers under Docker's default seccomp profile.
 - **TeX's `hanging` package is installed with the others** (`tex_packages`), for a page's raw LaTeX that TextbookImprover keeps and that uses `\hangparas`. A TeX the role installed before gets it on its next run, as any package added to the list.
 - **TextbookImprover 0.11 is the release the `user` playbook installs** (`ti_version`), at the commit pinned for it, in place of 0.10. **And TeX's packages are 2026-11-30's** (`tex_snapshot`), in place of 2026-11-20's, which 0.10 needed: `ltx-talk` 0.6.14, the LaTeX kernel's l3kernel of 2026-11-16, and the tagging status list of 2026-11-22 each fail one of its suites, and 0.11 builds with all three. A TeX the role brought to 2026-11-20 is updated in place on its next run.
 - **`tests/run-all.sh` ends with a summary of what failed and why**: after the list of checks, now with how many checks each made where it counts them (`secrets`, `bindep`, `pins`, `skips`, `retry`), it names the checks that failed and gives, for each, the lines that say why, at most 40: its FAIL and ERROR lines, and from the container scenarios a play's `fatal:` lines, the scenario's own FAIL lines, and the FAIL and ERROR lines of TextbookImprover's suites; or its last 15 lines where it printed none of those, as a traceback doesn't. It ends with a line saying that every check that ran passed, and how many were skipped. Before, the summary named a failed check and nothing more, so the reason was somewhere in a long log above it. Each check's output is shown as it runs, as before, with its standard error now among it. `tests/run-scenarios.sh`, given more than one image, ends with which passed and which failed.
@@ -48,6 +49,10 @@ What changed, newest first, as [Keep a Changelog](https://keepachangelog.com/en/
 - TinyTeX v2026.11 is the bundle a new TinyTeX starts from, and a TinyTeX already there is kept, with no bundle downloaded for it; `tlmgr` keeps it up to date, as before. `tests/scenario.sh` runs TextbookImprover's suites with each Pandoc `TI_TEST_PANDOCS` names.
 - Every setting can come from an inventory or `host_vars`, with `-e` over them. Each playbook now sets only `ti_profile`, and the roles' defaults follow it: the `developer` playbook's clone of `main`, full TeX Live, three Pandocs, and LibreOffice were play variables, which an inventory couldn't change. The switches for the optional roles (`ti_tex`, `ti_validators`, `ti_browser_checks`, `ti_libreoffice`) are defaults of the `base` role. The README has a Settings section.
 - The README says that the play's blocks in `~/.bashrc`, added at its end, take the place of a setup made by hand earlier in it, and how to try the playbooks without that.
+
+### Removed
+
+- **`zip` from the system packages** (`bindep.txt`): TextbookImprover never runs the program, which a run's packaging and its unpacking of a zip do in Python, and its installation page no longer lists it. A machine set up before keeps it, as the collection never removes what `apt` installed.
 
 ### Fixed
 

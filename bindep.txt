@@ -23,7 +23,6 @@ perl
 tar
 unzip
 xz-utils
-zip
 
 # Python packages. pypdf has no RPM in EPEL, and EPEL 9's pikepdf is too old:
 # on Red Hat systems those two would come from pip.

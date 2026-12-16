@@ -120,7 +120,7 @@ The same settings can go in a `host_vars/localhost.yml` beside an inventory file
 The switches for the optional parts, each `true` or `false`:
 
 - `ti_tex`, `ti_validators`, and `ti_browser_checks`: on in both profiles.
-- `ti_sandbox`: on in both. bubblewrap, which TextbookImprover converts in from the release that brings its new project layout (0.10 and 0.11 don't use it), and on Ubuntu 24.04 AppArmor's profile that lets it work there (below); `sandbox_apparmor_profile: false` leaves AppArmor alone.
+- `ti_sandbox`: on in both. bubblewrap, which TextbookImprover's `main` converts in, as its releases after 0.11 will (0.10 and 0.11 don't use it), and on Ubuntu 24.04 AppArmor's profile that lets it work there (below); `sandbox_apparmor_profile: false` leaves AppArmor alone.
 - `ti_libreoffice`: on in `developer`, off in `user`.
 - `ti_fonts`: off in both. The fonts for OpenStax's books, which no other book needs: Noto Sans Math, and TeX Live's Noto Emoji.
 - `ti_man_pages`: on in both. TextbookImprover's manual pages, built where its clone has `util/man-pages.py`, as its `main` has (below).
