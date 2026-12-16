@@ -45,7 +45,7 @@ Why each tool comes from where it does:
 sudo apt install docker.io
 ```
 
-Docker's daemon runs as root. A user in the `docker` group can do anything root can on that machine, so either run the scenarios with `sudo`, or add yourself to the group (`sudo usermod -aG docker "$USER"`, then log in again) only on a machine where that's acceptable. Rootless Podman would avoid it, but the scripts call `docker`, and they haven't been tried with Podman.
+Docker's daemon runs as root. A user in the `docker` group can do anything root can on that machine, so either run the scenarios with `sudo`, or add yourself to the group (`sudo usermod -aG docker "$USER"`, then log in again: under WSL, `wsl --terminate <distribution>` in Windows and open it again) only on a machine where that's acceptable. `id -nG` lists `docker` once the group applies to your shell, and `docker info` then shows the daemon's details rather than an error; `tests/run-all.sh --containers` quotes that error when it can't run. Rootless Podman would avoid it, but the scripts call `docker`, and they haven't been tried with Podman.
 
 With `sudo`, run the scenarios by themselves, naming the images: `sudo tests/run-scenarios.sh ubuntu:24.04 ubuntu:26.04`. `sudo tests/run-all.sh --containers` would run the quick checks as root too, with `sudo`'s own `PATH`, which leaves out the venv, so the bindep and lint checks would be skipped. `sudo` also drops the `TI_TEST_*` variables unless they're given after it (`sudo TI_TEST_PLAYBOOK=developer tests/run-scenarios.sh …`).
 

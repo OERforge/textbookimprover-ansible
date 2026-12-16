@@ -49,6 +49,7 @@ done
 
 passed=()
 failed=()
+failed_names=()
 skipped=()
 logs=$(mktemp -d) || exit 1
 trap 'rm -rf "$logs"' EXIT
@@ -59,6 +60,7 @@ skip() {
     if $no_skip && [ "${3:-}" != asked ]; then
         printf 'FAIL %s: can'"'"'t run: %s\n' "$1" "$2"
         failed+=("$1 (can't run: $2)")
+        failed_names+=("$1")
     else
         printf 'skip %s: %s\n' "$1" "$2"
         skipped+=("$1 ($2)")
@@ -90,6 +92,7 @@ run() {
     fi
     printf 'FAIL %s\n' "$name"
     failed+=("$name")
+    failed_names+=("$name")
     {
         printf 'FAIL %s, exit status %s:\n' "$name" "$status"
         if grep -Eq "$why_lines" "$log"; then
@@ -203,8 +206,11 @@ if ! $containers; then
     skip containers "not asked for; --containers runs them" asked
 elif ! have docker; then
     skip containers "no docker; DEVELOPING.md says how to install it"
-elif ! docker info >/dev/null 2>&1; then
-    skip containers "docker is there but docker info failed: its daemon isn't running, or this user may not use it; see DEVELOPING.md"
+elif ! docker_said=$(docker info 2>&1 >/dev/null); then
+    # docker info's own last line says which: no daemon to connect to, or
+    # permission denied on its socket.
+    docker_said=$(printf '%s\n' "$docker_said" | sed '/^[[:space:]]*$/d' | tail -n 1)
+    skip containers "docker info failed${docker_said:+ (\"$docker_said\")}: its daemon isn't running, or this user may not use it yet; see DEVELOPING.md"
 else
     read -r -a images <<<"${TI_TEST_IMAGES:-ubuntu:24.04 ubuntu:26.04}"
     if $suites; then
@@ -219,7 +225,9 @@ for name in ${passed[@]+"${passed[@]}"}; do printf 'ok   %s\n' "$name"; done
 for name in ${skipped[@]+"${skipped[@]}"}; do printf 'skip %s\n' "$name"; done
 for name in ${failed[@]+"${failed[@]}"}; do printf 'FAIL %s\n' "$name"; done
 if [ ${#failed[@]} -gt 0 ]; then
-    printf '\n%d check(s) failed: %s\n' "${#failed[@]}" "${failed[*]}"
+    # The names alone, one list: the FAIL lines above give each with why.
+    joined=$(printf ', %s' "${failed_names[@]}")
+    printf '\n%d check(s) failed: %s.\n' "${#failed[@]}" "${joined#, }"
     cat "$why"
     exit 1
 fi
