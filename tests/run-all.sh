@@ -25,7 +25,9 @@ if [ -z "${BASH_VERSION:-}" ]; then exec bash "$0" "$@"; fi
 #   shell       dash and shellcheck on PATH, for the scripts in POSIX sh
 #   containers  tests/run-scenarios.sh: Docker, and the network
 # DEVELOPING.md says how to install them, with a virtual environment for
-# ansible-lint and bindep that has to be active when this runs.
+# ansible-lint and bindep. That venv, where DEVELOPING.md puts it, goes first
+# on PATH here, whichever venv is active, so there's none to activate;
+# TI_TEST_VENV names another, and TI_TEST_VENV= (empty) leaves PATH alone.
 #
 # TI_TEST_IMAGES is "ubuntu:24.04 ubuntu:26.04" if unset. Everything else
 # tests/scenario.sh reads (TI_TEST_CA, TI_TEST_SOURCES, TI_TEST_BINDEP,
@@ -33,6 +35,20 @@ if [ -z "${BASH_VERSION:-}" ]; then exec bash "$0" "$@"; fi
 # containers as it is.
 set -u
 here=$(cd "$(dirname "$0")/.." && pwd)
+
+venv=${TI_TEST_VENV-$HOME/.local/share/textbookimprover-ansible-dev}
+if [ -n "$venv" ]; then
+    if [ -x "$venv/bin/python3" ]; then
+        PATH=$venv/bin:$PATH
+        VIRTUAL_ENV=$venv
+        export PATH VIRTUAL_ENV
+        unset PYTHONHOME
+        printf 'Using the venv at %s.\n' "$venv"
+    elif [ -n "${TI_TEST_VENV-}" ]; then
+        printf 'TI_TEST_VENV names %s, which has no bin/python3.\n' "$venv" >&2
+        exit 2
+    fi
+fi
 
 containers=false
 suites=false

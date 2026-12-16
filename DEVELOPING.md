@@ -22,14 +22,13 @@ python3 -m venv ~/.local/share/textbookimprover-ansible-dev
 ~/.local/share/textbookimprover-ansible-dev/bin/pip install ansible-lint==26.11.0 bindep==2.14.0
 ```
 
-Then, in each terminal you run the checks from:
+Then run the checks from the clone:
 
 ```bash
-. ~/.local/share/textbookimprover-ansible-dev/bin/activate
 tests/run-all.sh --no-skip
 ```
 
-`--no-skip` makes a check that can't run a failure, so the run says what's missing. The venv has to be active, not just on hand: the bindep check imports bindep, and Ansible for the lookup plugin it checks, with whatever `python3` is first on `PATH`, and skips, saying which it lacks, where either is missing.
+There's no venv to activate: `tests/run-all.sh` puts this one's `bin` first on `PATH` itself when it's there, and says so on its first line, whichever venv is active in the terminal (TextbookImprover's own, say) or none. `TI_TEST_VENV` names a venv somewhere else, and `TI_TEST_VENV=`, empty, leaves `PATH` as it is, as CI's job does. `--no-skip` makes a check that can't run a failure, so the run says what's missing. The bindep check imports bindep, and Ansible for the lookup plugin it checks, with whatever `python3` is first on `PATH`, and skips, saying which it lacks, where either is missing.
 
 Why each tool comes from where it does:
 
@@ -65,24 +64,26 @@ The playbooks don't run on Ubuntu 22.04 (the `base` role stops there), but the c
   ~/.local/share/textbookimprover-ansible-dev/bin/pip install shellcheck-py==0.9.0.6
   ```
 
-  With the venv active, its `shellcheck` comes first on `PATH`. The same line gives Ubuntu 26.04 and Debian 13 the release CI runs.
+  `tests/run-all.sh` puts the venv first on `PATH`, so its `shellcheck` is the one the checks run. The same line gives Ubuntu 26.04 and Debian 13 the release CI runs.
 - **Python 3.10**: `ansible-core` 2.18 and later need Python 3.11, and `ansible-lint` 26.11.0 doesn't take 2.17, so pip installs `ansible-core` 2.16 with it. That's enough for linting; the venv's `ansible-core` doesn't run the scenarios' playbooks, which use each container's own.
 
-With these, the quick checks ran on Ubuntu 22.04 under WSL 2 (2026-11-29). The checks in containers haven't been tried on 22.04.
+With these, the quick checks ran on Ubuntu 22.04 under WSL 2 (2026-11-29), and the checks in containers too, with `docker.io` as below (2026-12-16).
 
 ## Under WSL
 
 The quick checks need nothing different under WSL. The checks in containers need a Docker that the WSL distribution can reach, in one of two ways:
 
 - **Docker Desktop** on Windows, with its WSL integration turned on for the distribution (Settings, Resources, WSL integration), which makes `docker` there talk to Docker Desktop's engine. Don't install `docker.io` in the distribution as well. [Docker Desktop's license](https://docs.docker.com/subscription/desktop-license/) makes it free for personal use, education, non-commercial open-source projects, and businesses with fewer than 250 employees and less than $10 million in annual revenue; other use needs a paid subscription.
-- **`docker.io`** in the distribution, as above. Its package starts Docker only through systemd: it has a systemd unit and no other start script, on 22.04 and on 24.04. WSL runs systemd only when `/etc/wsl.conf` asks for it, which a distribution installed some time ago may not ([Microsoft's page on systemd in WSL](https://learn.microsoft.com/en-us/windows/wsl/systemd)). `ps -p 1 -o comm=` prints `systemd` when it's running. If it prints `init` instead, add these lines to `/etc/wsl.conf`, run `wsl --shutdown` in Windows, and open the distribution again:
+- **`docker.io`** in the distribution, as above. Its package starts Docker only through systemd: it has a systemd unit and no other start script, on 22.04 and on 24.04. WSL runs systemd only when `/etc/wsl.conf` asks for it, which a distribution installed some time ago may not ([Microsoft's page on systemd in WSL](https://learn.microsoft.com/en-us/windows/wsl/systemd)). `ps -p 1 -o comm=` prints `systemd` when it's running. If it prints `init` instead, put these lines in `/etc/wsl.conf`, making the file if it isn't there (it often isn't), then run `wsl --shutdown` in Windows and open the distribution again:
 
   ```ini
   [boot]
   systemd=true
   ```
 
-Neither has been tried with these checks.
+  One command does it where there's no such file yet: `printf '[boot]\nsystemd=true\n' | sudo tee /etc/wsl.conf`. Where there is one, add the lines with an editor (`sudo nano /etc/wsl.conf`) rather than replace it. Then `sudo systemctl enable --now docker` starts Docker, now and at each start, and `docker info` shows the daemon's details where it worked.
+
+`docker.io` this way ran the checks in containers, every check passing, on Ubuntu 22.04 under WSL 3.0.5 (2026-12-16). Docker Desktop hasn't been tried with them.
 
 ## New pins
 
