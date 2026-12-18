@@ -5,7 +5,8 @@
 # Any other skip fails the scenario: the play left out what the suites need.
 # Measured on Ubuntu 24.04, 26.04, and Debian 13 with TextbookImprover 0.11
 # and Pandoc 3.14, and on 24.04 with 3.13 and 3.12.1; the skips of the suites
-# 0.11 doesn't have, on 24.04 with TextbookImprover's main and Pandoc 3.14.
+# 0.11 doesn't have, on 24.04 with TextbookImprover's main and Pandoc 3.14
+# and 3.15.
 
 # The test user isn't root, as the suite's check of another user's file asks.
 run-unit-tests\.py: skip +not root, or no setpriv
@@ -32,6 +33,12 @@ run-archive-tests\.py: skip +rocrate-validator not installed
 # in, lets no program make user namespaces, so bubblewrap can't, and the
 # play says so at its end.
 run-check-tests\.py: skip +bubblewrap doesn't work here
+
+# The case of a font fontconfig passes over rejects the first font fontconfig
+# lists, by its path, and skips if the font is still listed. On Ubuntu 24.04
+# that's fonts-ipafont-gothic's ipag.ttf, from the browser checks' fonts,
+# which fonts-japanese-gothic.ttf, a link the rule doesn't name, lists again.
+run-latex-tests\.py: skip +a font fontconfig passes over, which luaotfload lists
 
 # German, which the installation page's TeX packages don't include: the line
 # that says so, then each check it leaves out.

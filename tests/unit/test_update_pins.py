@@ -43,11 +43,11 @@ with tempfile.TemporaryDirectory() as scratch:
     before = open(path, encoding="utf-8").read()
     pinned = up.pins("pandoc")["pandoc_pins"]["3.14"]
 
-    up.settle("pandoc", "pandoc_pins", "3.15", "ab" * 32, single="ab" * 32)
+    up.settle("pandoc", "pandoc_pins", "99.0", "ab" * 32, single="ab" * 32)
     after = open(path, encoding="utf-8").read()
     check("a new pin goes first under its map, and nothing else changes",
-          after == before.replace('pandoc_pins:\n', 'pandoc_pins:\n  "3.15": ' + "ab" * 32 + "\n", 1))
-    check("and reads back", up.pins("pandoc")["pandoc_pins"]["3.15"] == "ab" * 32)
+          after == before.replace('pandoc_pins:\n', 'pandoc_pins:\n  "99.0": ' + "ab" * 32 + "\n", 1))
+    check("and reads back", up.pins("pandoc")["pandoc_pins"]["99.0"] == "ab" * 32)
 
     up.settle("pandoc", "pandoc_pins", "3.14", pinned, single=pinned)
     check("a pin already there that matches is left as it is",
@@ -87,7 +87,7 @@ check("versions are ordered by their numbers, and dates by theirs",
 check("only releases count as stable", up.stable("3.14") and up.stable("v0.10")
       and not up.stable("pandoc-server-0.1.4") and not up.stable("27.0.0-alpha.0"))
 check("the scratch copy was used, not the collection's roles",
-      up.pins.__module__ == "update_pins" and "3.15" not in open(
+      up.pins.__module__ == "update_pins" and "99.0" not in open(
           os.path.join(TOP, "roles", "pandoc", "vars", "pins.yml"), encoding="utf-8").read())
 
 

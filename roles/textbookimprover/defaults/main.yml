@@ -1,7 +1,5 @@
-# release: a clone at a release's tag, its commit checked against the one
-# pinned for that release. git: a clone of a branch, tag, or commit
-# (a commit given in full is checked too). The developer profile takes git.
-ti_source: "{{ 'git' if ti_profile == 'developer' else 'release' }}"
+# ti_source, release or git, is the base role's, since the pandoc role's
+# default follows it too.
 
 # The release (without its "v") for ti_source: release, or the branch, tag,
 # or commit for ti_source: git.

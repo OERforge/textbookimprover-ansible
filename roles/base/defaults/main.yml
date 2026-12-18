@@ -3,6 +3,13 @@
 # or -e can still change any of them.
 ti_profile: user
 
+# Where TextbookImprover comes from (the textbookimprover role). release: a
+# clone at a release's tag, its commit checked against the one pinned for
+# that release. git: a clone of a branch, tag, or commit (a commit given in
+# full is checked too). The developer profile takes git. The pandoc role's
+# default Pandoc follows it too.
+ti_source: "{{ 'git' if ti_profile == 'developer' else 'release' }}"
+
 # The switches for the parts that are optional: each on or off by profile
 # unless set. TeX, the validators, and the browser checks are on in both;
 # LibreOffice in developer only, as are the developer role's own parts

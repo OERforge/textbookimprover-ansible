@@ -17,3 +17,9 @@ run-unit-tests\.py: skip +not root, or no setpriv
 # in, lets no program make user namespaces, so bubblewrap can't, and the
 # play says so at its end.
 run-check-tests\.py: skip +bubblewrap doesn't work here
+
+# The case of a font fontconfig passes over rejects the first font fontconfig
+# lists, by its path, and skips if the font is still listed. On Ubuntu 24.04
+# that's fonts-ipafont-gothic's ipag.ttf, from the browser checks' fonts,
+# which fonts-japanese-gothic.ttf, a link the rule doesn't name, lists again.
+run-latex-tests\.py: skip +a font fontconfig passes over, which luaotfload lists
